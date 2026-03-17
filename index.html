@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store Checkout</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <style>
+    [data-drop] { display: none; position: absolute; z-index: 50; }
+    [data-drop].open { display: block; }
+    .modal-bg { display: none; }
+    .modal-bg.open { display: flex; }
+    .group:hover .opacity-0 { opacity: 1; }
+    @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .animate-pulse-dot { animation: pulse-dot 2s infinite; }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white">
+
+<div class="flex h-screen overflow-hidden">
+
+  <!-- Sidebar -->
+  <aside class="w-60 shrink-0 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
+    <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div class="flex items-center space-x-2 mb-0.5">
+        <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
+          <i data-lucide="shopping-cart" class="w-4 h-4 text-white"></i>
+        </div>
+        <h1 class="text-lg font-bold">Store Checkout</h1>
+      </div>
+      <p class="text-xs text-gray-400 dark:text-gray-500">POS Platform v2.0</p>
+    </div>
+    <nav class="flex-1 px-3 py-3" id="sidebar-nav"></nav>
+    <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+      <div class="flex items-center space-x-2">
+        <div class="w-8 h-8 bg-teal-100 dark:bg-teal-900 rounded-full flex items-center justify-center shrink-0">
+          <span class="text-xs font-bold text-teal-700 dark:text-teal-300">ML</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-semibold truncate">María López</p>
+          <p class="text-xs text-gray-400 truncate">Caja 03 · Turno Mañana</p>
+        </div>
+        <div class="w-2 h-2 bg-green-500 rounded-full shrink-0"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main area -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300">Tottus</span>
+          <span class="text-sm text-gray-500 dark:text-gray-400">Tienda San Miguel &middot; Terminal #03</span>
+          <div class="flex items-center space-x-1.5 text-xs text-green-600 dark:text-green-400">
+            <div class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse-dot"></div>
+            <span>Sistema Operativo</span>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <span id="hdr-clock" class="text-sm font-mono text-gray-500 dark:text-gray-400"></span>
+          <button id="btn-theme" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+            <i id="icon-theme" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+          <div class="relative">
+            <button id="btn-notif" class="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+            </button>
+            <div id="drop-notif" data-drop class="right-0 top-11 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-sm">Notificaciones</h3>
+                <button class="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">Marcar todas leídas</button>
+              </div>
+              <hr class="border-gray-200 dark:border-gray-700 mb-3">
+              <div id="notif-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+          </div>
+          <div class="relative">
+            <button id="btn-user" class="flex items-center space-x-1.5 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+              <div class="w-7 h-7 bg-teal-100 dark:bg-teal-900 rounded-full flex items-center justify-center">
+                <span class="text-xs font-bold text-teal-700 dark:text-teal-300">ML</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-3 h-3 text-gray-500"></i>
+            </button>
+            <div id="drop-user" data-drop class="right-0 top-11 w-56 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
+              <div class="flex items-center space-x-3 mb-3">
+                <div class="w-10 h-10 bg-teal-100 dark:bg-teal-900 rounded-full flex items-center justify-center shrink-0">
+                  <span class="font-bold text-teal-700 dark:text-teal-300">ML</span>
+                </div>
+                <div>
+                  <p class="font-semibold text-sm">María López</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Cajero &middot; Turno Mañana</p>
+                </div>
+              </div>
+              <hr class="border-gray-200 dark:border-gray-700 mb-2">
+              <button class="w-full flex items-center px-2 py-1.5 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"><i data-lucide="user" class="w-4 h-4 mr-2"></i>Mi Perfil</button>
+              <button class="w-full flex items-center px-2 py-1.5 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"><i data-lucide="clock" class="w-4 h-4 mr-2"></i>Ver Turno</button>
+              <hr class="border-gray-200 dark:border-gray-700 my-2">
+              <button class="w-full flex items-center px-2 py-1.5 text-sm rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400"><i data-lucide="log-out" class="w-4 h-4 mr-2"></i>Cerrar Turno</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-auto bg-gray-50 dark:bg-gray-900" id="main"></main>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-bg" class="modal-bg fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+      <h3 id="modal-title" class="text-lg font-semibold"></h3>
+      <button onclick="closeModal()" class="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="modal-body" class="p-6"></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const products = [
+  { sku:'7750001000001', name:'Leche Gloria Entera 1L',              price:4.50,  cat:'Lácteos',   tax:0.18, stock:245 },
+  { sku:'7750001000002', name:'Leche Gloria Descremada 1L',          price:4.30,  cat:'Lácteos',   tax:0.18, stock:180 },
+  { sku:'7750001000003', name:'Yogurt Gloria Fresa 1kg',             price:8.90,  cat:'Lácteos',   tax:0.18, stock:95  },
+  { sku:'7750001000004', name:'Queso Laive Edam 250g',               price:12.50, cat:'Lácteos',   tax:0.18, stock:60  },
+  { sku:'7750001000005', name:'Pan de Molde Bimbo Blanco 500g',      price:6.90,  cat:'Panadería', tax:0.18, stock:80  },
+  { sku:'7750001000006', name:'Pan de Molde Bimbo Integral 500g',    price:7.50,  cat:'Panadería', tax:0.18, stock:65  },
+  { sku:'7750001000007', name:'Galletas Oreo 154g',                  price:5.20,  cat:'Snacks',    tax:0.18, stock:150 },
+  { sku:'7750001000008', name:'Galletas Ritz 200g',                  price:6.80,  cat:'Snacks',    tax:0.18, stock:120 },
+  { sku:'7750001000009', name:'Coca-Cola 1.5L',                      price:8.50,  cat:'Bebidas',   tax:0.18, stock:200 },
+  { sku:'7750001000010', name:'Inca Kola 1.5L',                      price:8.50,  cat:'Bebidas',   tax:0.18, stock:185 },
+  { sku:'7750001000011', name:'Agua San Luis 625ml',                 price:2.50,  cat:'Bebidas',   tax:0.18, stock:300 },
+  { sku:'7750001000012', name:'Cerveza Cristal 620ml',               price:7.90,  cat:'Bebidas',   tax:0.18, stock:150 },
+  { sku:'7750001000013', name:'Arroz Costeño 1kg',                   price:3.90,  cat:'Abarrotes', tax:0.18, stock:400 },
+  { sku:'7750001000014', name:'Azúcar Cartavio 1kg',                 price:4.20,  cat:'Abarrotes', tax:0.18, stock:320 },
+  { sku:'7750001000015', name:'Aceite Cocinero 1L',                  price:9.90,  cat:'Abarrotes', tax:0.18, stock:200 },
+  { sku:'7750001000016', name:'Fideos Don Vittorio 500g',            price:3.50,  cat:'Abarrotes', tax:0.18, stock:280 },
+  { sku:'7750001000017', name:'Detergente Ace 2kg',                  price:18.90, cat:'Limpieza',  tax:0.18, stock:100 },
+  { sku:'7750001000018', name:'Jabón Bolivar Pack x3',               price:7.50,  cat:'Limpieza',  tax:0.18, stock:140 },
+  { sku:'7750001000019', name:'Pañales Huggies Talla M x50',         price:49.90, cat:'Bebé',      tax:0.18, stock:80  },
+  { sku:'7750001000020', name:'Shampoo Head and Shoulders 375ml',    price:19.90, cat:'Higiene',   tax:0.18, stock:120 },
+  { sku:'7750001000021', name:'Pasta Dental Colgate Triple 90ml',    price:8.50,  cat:'Higiene',   tax:0.18, stock:200 },
+  { sku:'7750001000022', name:'Papel Higiénico Elite x4',            price:9.90,  cat:'Limpieza',  tax:0.18, stock:300 },
+  { sku:'7750001000023', name:'Manzana Fuji 1kg',                    price:6.90,  cat:'Frutas',    tax:0.00, stock:180 },
+  { sku:'7750001000024', name:'Plátano de Isla 1kg',                 price:3.50,  cat:'Frutas',    tax:0.00, stock:220 },
+  { sku:'7750001000025', name:'Tomate 1kg',                          price:4.20,  cat:'Verduras',  tax:0.00, stock:150 },
+  { sku:'7750001000026', name:'Cebolla Roja 1kg',                    price:3.90,  cat:'Verduras',  tax:0.00, stock:180 },
+  { sku:'7750001000027', name:'Pollo Entero 1kg',                    price:10.90, cat:'Carnes',    tax:0.18, stock:80  },
+  { sku:'7750001000028', name:'Carne de Res Bisteck 1kg',            price:29.90, cat:'Carnes',    tax:0.18, stock:60  },
+  { sku:'7750001000029', name:'Filete de Merluza 500g',              price:16.50, cat:'Pescados',  tax:0.18, stock:50  },
+  { sku:'7750001000030', name:'Atún Florida en Agua 170g',           price:5.90,  cat:'Abarrotes', tax:0.18, stock:200 },
+];
+
+const prodCats = ['Todos','Lácteos','Panadería','Snacks','Bebidas','Abarrotes','Limpieza','Bebé','Higiene','Frutas','Verduras','Carnes','Pescados'];
+
+const brands = [
+  { id:'tottus',    name:'Tottus',    country:'Perú',       taxRate:0.18, currency:'PEN', symbol:'S/', stores:85,  color:'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'      },
+  { id:'sodimac',   name:'Sodimac',   country:'Chile/Perú', taxRate:0.19, currency:'PEN', symbol:'S/', stores:120, color:'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300' },
+  { id:'homecenter',name:'Homecenter',country:'Colombia',   taxRate:0.19, currency:'COP', symbol:'$',  stores:45,  color:'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'   },
+];
+
+const notifications = [
+  { title:'Alerta de impresora',      msg:'Impresora de Caja 05 sin papel. Recargar antes del próximo turno.',        time:'hace 5 min',  unread:true  },
+  { title:'Autorización pendiente',   msg:'Descuento de 25% en Caja 02 requiere aprobación de supervisor.',           time:'hace 12 min', unread:true  },
+  { title:'Actualización completada', msg:'Sistema actualizado a v2.0.4. Sin interrupciones del servicio.',            time:'hace 1 h',    unread:false },
+  { title:'Nuevo turno iniciado',     msg:'Turno tarde iniciado. Carlos Huamán asignado a Caja 04.',                   time:'hace 2 h',    unread:false },
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const S = {
+  page: 'pos',
+  dark: false,
+
+  // POS
+  cart: [],
+  posSearch: '',
+  posCat: 'Todos',
+  posPayment: null,
+  posPromoCode: '',
+  posPromoDiscount: 0,
+  posPromoDesc: '',
+  nextTxNum: 112,
+
+  // Transactions
+  txSearch: '',
+  txStatus: 'all',
+
+  // Returns
+  returnSearch: '',
+  returnTx: null,
+
+  // Promotions
+  promoSearch: '',
+  promoBrand: 'all',
+
+  // Config
+  configBrand: 'tottus',
+  configPayments: { cash:true, visa:true, mastercard:true, amex:true, yape:true, plin:true, cuotas:true },
+
+  // Mutable data
+  transactions: [
+    { id:'TXN-20260317-111', date:'2026-03-17', time:'11:38', cashier:'María López',   items:7, total:67.40,  method:'Visa',            status:'Completada', brand:'tottus',   prods:[{n:'Leche Gloria Entera 1L',qty:2,p:4.50},{n:'Yogurt Gloria Fresa 1kg',qty:1,p:8.90},{n:'Coca-Cola 1.5L',qty:2,p:8.50},{n:'Galletas Oreo 154g',qty:1,p:5.20},{n:'Pan de Molde Bimbo Blanco 500g',qty:2,p:6.90}] },
+    { id:'TXN-20260317-110', date:'2026-03-17', time:'11:21', cashier:'Carlos Huamán', items:5, total:18.40,  method:'Efectivo',        status:'Completada', brand:'tottus',   prods:[{n:'Arroz Costeño 1kg',qty:2,p:3.90},{n:'Fideos Don Vittorio 500g',qty:3,p:3.50}] },
+    { id:'TXN-20260317-109', date:'2026-03-17', time:'11:05', cashier:'María López',   items:9, total:124.80, method:'Mastercard',      status:'Completada', brand:'tottus',   prods:[{n:'Pañales Huggies Talla M x50',qty:1,p:49.90},{n:'Shampoo Head and Shoulders 375ml',qty:2,p:19.90},{n:'Pasta Dental Colgate Triple 90ml',qty:2,p:8.50},{n:'Papel Higiénico Elite x4',qty:2,p:9.90}] },
+    { id:'TXN-20260317-108', date:'2026-03-17', time:'10:52', cashier:'Ana García',    items:3, total:36.30,  method:'Yape',            status:'Completada', brand:'sodimac',  prods:[{n:'Detergente Ace 2kg',qty:1,p:18.90},{n:'Jabón Bolivar Pack x3',qty:1,p:7.50},{n:'Papel Higiénico Elite x4',qty:1,p:9.90}] },
+    { id:'TXN-20260317-107', date:'2026-03-17', time:'10:34', cashier:'Carlos Huamán', items:4, total:41.90,  method:'Efectivo',        status:'Anulada',    brand:'tottus',   prods:[{n:'Carne de Res Bisteck 1kg',qty:1,p:29.90},{n:'Tomate 1kg',qty:1,p:4.20},{n:'Cebolla Roja 1kg',qty:2,p:3.90}] },
+    { id:'TXN-20260317-106', date:'2026-03-17', time:'10:18', cashier:'María López',   items:6, total:53.20,  method:'Plin',            status:'Completada', brand:'tottus',   prods:[{n:'Pollo Entero 1kg',qty:2,p:10.90},{n:'Arroz Costeño 1kg',qty:2,p:3.90},{n:'Aceite Cocinero 1L',qty:1,p:9.90},{n:'Azúcar Cartavio 1kg',qty:1,p:4.20}] },
+    { id:'TXN-20260317-105', date:'2026-03-17', time:'10:02', cashier:'Pedro Ramos',   items:3, total:24.30,  method:'Visa',            status:'Devuelta',   brand:'sodimac',  prods:[{n:'Cerveza Cristal 620ml',qty:2,p:7.90},{n:'Inca Kola 1.5L',qty:1,p:8.50}] },
+    { id:'TXN-20260317-104', date:'2026-03-17', time:'09:45', cashier:'Ana García',    items:8, total:88.50,  method:'Cuotas Falabella',status:'Completada', brand:'sodimac',  prods:[{n:'Filete de Merluza 500g',qty:2,p:16.50},{n:'Manzana Fuji 1kg',qty:2,p:6.90},{n:'Queso Laive Edam 250g',qty:2,p:12.50},{n:'Leche Gloria Entera 1L',qty:3,p:4.50}] },
+    { id:'TXN-20260317-103', date:'2026-03-17', time:'09:28', cashier:'Carlos Huamán', items:1, total:49.90,  method:'Mastercard',      status:'Completada', brand:'tottus',   prods:[{n:'Pañales Huggies Talla M x50',qty:1,p:49.90}] },
+    { id:'TXN-20260317-102', date:'2026-03-17', time:'09:15', cashier:'María López',   items:5, total:31.60,  method:'Efectivo',        status:'Completada', brand:'tottus',   prods:[{n:'Galletas Oreo 154g',qty:2,p:5.20},{n:'Agua San Luis 625ml',qty:4,p:2.50},{n:'Pan de Molde Bimbo Blanco 500g',qty:1,p:6.90},{n:'Yogurt Gloria Fresa 1kg',qty:1,p:8.90}] },
+    { id:'TXN-20260317-101', date:'2026-03-17', time:'08:58', cashier:'Pedro Ramos',   items:6, total:24.30,  method:'Yape',            status:'Completada', brand:'sodimac',  prods:[{n:'Atún Florida en Agua 170g',qty:2,p:5.90},{n:'Arroz Costeño 1kg',qty:2,p:3.90},{n:'Fideos Don Vittorio 500g',qty:2,p:3.50}] },
+    { id:'TXN-20260317-100', date:'2026-03-17', time:'08:41', cashier:'Ana García',    items:7, total:74.20,  method:'Visa',            status:'Completada', brand:'sodimac',  prods:[{n:'Carne de Res Bisteck 1kg',qty:1,p:29.90},{n:'Pollo Entero 1kg',qty:2,p:10.90},{n:'Plátano de Isla 1kg',qty:2,p:3.50},{n:'Tomate 1kg',qty:2,p:4.20}] },
+    { id:'TXN-20260316-215', date:'2026-03-16', time:'18:55', cashier:'Carlos Huamán', items:5, total:37.10,  method:'Efectivo',        status:'Completada', brand:'tottus',   prods:[{n:'Leche Gloria Entera 1L',qty:3,p:4.50},{n:'Pan de Molde Bimbo Integral 500g',qty:2,p:7.50},{n:'Galletas Ritz 200g',qty:2,p:6.80}] },
+    { id:'TXN-20260316-214', date:'2026-03-16', time:'18:30', cashier:'María López',   items:4, total:55.80,  method:'Mastercard',      status:'Completada', brand:'tottus',   prods:[{n:'Shampoo Head and Shoulders 375ml',qty:1,p:19.90},{n:'Detergente Ace 2kg',qty:1,p:18.90},{n:'Jabón Bolivar Pack x3',qty:1,p:7.50},{n:'Papel Higiénico Elite x4',qty:1,p:9.90}] },
+    { id:'TXN-20260316-213', date:'2026-03-16', time:'18:10', cashier:'Pedro Ramos',   items:4, total:27.40,  method:'Plin',            status:'Anulada',    brand:'sodimac',  prods:[{n:'Coca-Cola 1.5L',qty:1,p:8.50},{n:'Agua San Luis 625ml',qty:2,p:2.50},{n:'Inca Kola 1.5L',qty:2,p:8.50}] },
+    { id:'TXN-20260316-212', date:'2026-03-16', time:'17:45', cashier:'Ana García',    items:5, total:45.60,  method:'Visa',            status:'Completada', brand:'sodimac',  prods:[{n:'Filete de Merluza 500g',qty:1,p:16.50},{n:'Arroz Costeño 1kg',qty:2,p:3.90},{n:'Aceite Cocinero 1L',qty:1,p:9.90},{n:'Azúcar Cartavio 1kg',qty:2,p:4.20}] },
+    { id:'TXN-20260316-211', date:'2026-03-16', time:'17:20', cashier:'María López',   items:4, total:22.30,  method:'Efectivo',        status:'Devuelta',   brand:'tottus',   prods:[{n:'Galletas Oreo 154g',qty:2,p:5.20},{n:'Manzana Fuji 1kg',qty:1,p:6.90},{n:'Plátano de Isla 1kg',qty:1,p:3.50}] },
+    { id:'TXN-20260316-210', date:'2026-03-16', time:'16:55', cashier:'Carlos Huamán', items:5, total:102.30, method:'Cuotas Falabella',status:'Completada', brand:'tottus',   prods:[{n:'Pañales Huggies Talla M x50',qty:1,p:49.90},{n:'Shampoo Head and Shoulders 375ml',qty:1,p:19.90},{n:'Pasta Dental Colgate Triple 90ml',qty:1,p:8.50},{n:'Jabón Bolivar Pack x3',qty:1,p:7.50},{n:'Papel Higiénico Elite x4',qty:2,p:9.90}] },
+  ],
+
+  promotions: [
+    { id:'PRO-001', code:'LACTEOS20', desc:'20% de descuento en todos los lácteos',                  type:'percent', value:20, brand:'all',    expiry:'2026-03-31', active:true  },
+    { id:'PRO-002', code:'OREO2X1',   desc:'2x1 en Galletas Oreo 154g',                              type:'2x1',    value:0,  brand:'tottus', expiry:'2026-03-20', active:true  },
+    { id:'PRO-003', code:'BEBIDAS5',  desc:'S/5 de descuento en compras de bebidas sobre S/20',      type:'fixed',  value:5,  brand:'tottus', expiry:'2026-04-15', active:true  },
+    { id:'PRO-004', code:'PANAL15',   desc:'15% de descuento en Pañales Huggies',                    type:'percent', value:15, brand:'all',    expiry:'2026-03-25', active:true  },
+    { id:'PRO-005', code:'LIMPIEZA',  desc:'3x2 en productos de limpieza seleccionados',             type:'3x2',    value:0,  brand:'all',    expiry:'2026-04-01', active:false },
+    { id:'PRO-006', code:'BIENVENIDA',desc:'S/10 de descuento en primera compra del día',            type:'fixed',  value:10, brand:'sodimac', expiry:'2026-04-30', active:true  },
+    { id:'PRO-007', code:'FRUTAS10',  desc:'10% en frutas y verduras los martes',                    type:'percent', value:10, brand:'tottus', expiry:'2026-04-15', active:true  },
+    { id:'PRO-008', code:'CARNES5',   desc:'S/5 de descuento en carnes sobre S/30',                  type:'fixed',  value:5,  brand:'all',    expiry:'2026-03-28', active:true  },
+  ],
+
+  returns: [
+    { id:'DEV-20260317-004', txId:'TXN-20260317-105', date:'2026-03-17', time:'10:45', cashier:'Pedro Ramos',   reason:'Producto dañado',     total:7.90,  status:'Completada', items:[{n:'Cerveza Cristal 620ml',qty:1,p:7.90}] },
+    { id:'DEV-20260316-003', txId:'TXN-20260316-211', date:'2026-03-16', time:'17:30', cashier:'María López',   reason:'Producto equivocado',  total:5.20,  status:'Completada', items:[{n:'Galletas Oreo 154g',qty:1,p:5.20}] },
+    { id:'DEV-20260315-002', txId:'TXN-20260315-188', date:'2026-03-15', time:'14:20', cashier:'Ana García',    reason:'Fecha vencida',        total:12.50, status:'Completada', items:[{n:'Queso Laive Edam 250g',qty:1,p:12.50}] },
+    { id:'DEV-20260314-001', txId:'TXN-20260314-152', date:'2026-03-14', time:'11:05', cashier:'Carlos Huamán', reason:'Cambio de opinión',    total:49.90, status:'Completada', items:[{n:'Pañales Huggies Talla M x50',qty:1,p:49.90}] },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+function icons() { lucide.createIcons(); }
+
+const brandOf = id => brands.find(b => b.id === id);
+
+function statusBadge(s) {
+  const map = {
+    'Completada': 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+    'Anulada':    'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+    'Devuelta':   'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+  };
+  return map[s] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
+}
+
+// ─────────────────────────────────────────────
+// SIDEBAR / HEADER / ROUTER
+// ─────────────────────────────────────────────
+const NAV = [
+  { id:'pos',          label:'Punto de Venta',    icon:'shopping-cart'  },
+  { id:'transactions', label:'Transacciones',     icon:'receipt'        },
+  { id:'returns',      label:'Devoluciones',      icon:'rotate-ccw'     },
+  { id:'promotions',   label:'Promociones',       icon:'tag'            },
+  { id:'supervision',  label:'Supervisión',       icon:'bar-chart-3'    },
+  { id:'config',       label:'Configuración',     icon:'settings'       },
+];
+
+function renderSidebar() {
+  document.getElementById('sidebar-nav').innerHTML = NAV.map(n => {
+    const a = S.page === n.id;
+    const cls = a
+      ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
+      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700';
+    return `<button onclick="go('${n.id}')" class="w-full flex items-center px-3 py-2 mb-0.5 text-sm font-medium rounded-lg transition-colors ${cls}">
+      <i data-lucide="${n.icon}" class="w-4 h-4 mr-3 shrink-0"></i>${n.label}
+    </button>`;
+  }).join('');
+  icons();
+}
+
+function renderHeader() {
+  document.getElementById('notif-list').innerHTML = notifications.map(n => `
+    <div class="p-2.5 rounded-lg ${n.unread ? 'bg-blue-50 dark:bg-blue-900/20' : 'bg-gray-50 dark:bg-gray-700/50'}">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-semibold">${n.title}</p>
+          <p class="text-xs text-gray-600 dark:text-gray-300 mt-0.5">${n.msg}</p>
+          <p class="text-xs text-gray-400 mt-1">${n.time}</p>
+        </div>
+        ${n.unread ? '<div class="w-2 h-2 bg-blue-500 rounded-full mt-1 shrink-0"></div>' : ''}
+      </div>
+    </div>`).join('');
+  icons();
+}
+
+let charts = {};
+function destroyCharts() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e) {} });
+  charts = {};
+}
+
+function go(page) {
+  destroyCharts();
+  S.page = page;
+  closeDrops();
+  renderSidebar();
+  renderPage();
+}
+
+function renderPage() {
+  const main = document.getElementById('main');
+  switch (S.page) {
+    case 'pos':          main.innerHTML = posHTML();          afterPos();          break;
+    case 'transactions': main.innerHTML = transactionsHTML(); afterTransactions(); break;
+    case 'returns':      main.innerHTML = returnsHTML();      afterReturns();      break;
+    case 'promotions':   main.innerHTML = promotionsHTML();   afterPromotions();   break;
+    case 'supervision':  main.innerHTML = supervisionHTML();  afterSupervision();  break;
+    case 'config':       main.innerHTML = configHTML();       afterConfig();       break;
+  }
+  icons();
+}
+
+// ─────────────────────────────────────────────
+// POS PAGE
+// ─────────────────────────────────────────────
+function posHTML() {
+  return `<div class="flex h-full overflow-hidden">
+    <!-- Left: product catalog -->
+    <div class="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <div class="shrink-0 px-4 pt-4 pb-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="flex-1 relative">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></i>
+            <input id="pos-search" type="text" value="${S.posSearch}" placeholder="Buscar producto o escanear código de barras..."
+              class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div class="flex items-center space-x-1 text-xs text-gray-500 dark:text-gray-400 shrink-0">
+            <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+            <span>Caja 03</span>
+          </div>
+        </div>
+        <div class="flex space-x-2 overflow-x-auto pb-1 scrollbar-hide">
+          ${prodCats.map(cat => `<button onclick="setPosCat('${cat}')" class="px-3 py-1 text-xs rounded-full whitespace-nowrap font-medium transition-colors ${S.posCat === cat ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'}">${cat}</button>`).join('')}
+        </div>
+      </div>
+      <div id="pos-products" class="flex-1 overflow-y-auto p-4">${posProductsHTML()}</div>
+    </div>
+    <!-- Right: cart -->
+    <div id="pos-cart" class="w-96 shrink-0 flex flex-col bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 overflow-hidden">${posCartHTML()}</div>
+  </div>`;
+}
+
+function posProductsHTML() {
+  const q = S.posSearch.toLowerCase();
+  const filtered = products.filter(p => {
+    const matchQ = !q || p.name.toLowerCase().includes(q) || p.sku.includes(q);
+    const matchCat = S.posCat === 'Todos' || p.cat === S.posCat;
+    return matchQ && matchCat;
+  });
+  if (!filtered.length) return `<div class="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-500">
+    <i data-lucide="package-x" class="w-12 h-12 mb-3 opacity-40"></i>
+    <p class="text-sm">No se encontraron productos</p>
+    <p class="text-xs mt-1">Intente con otro término o categoría</p>
+  </div>`;
+  return `<div class="grid grid-cols-2 xl:grid-cols-3 gap-3">${filtered.map(p => {
+    const inCart = S.cart.find(c => c.sku === p.sku);
+    return `<button onclick="addToCart('${p.sku}')" class="bg-white dark:bg-gray-800 border ${inCart ? 'border-blue-400 dark:border-blue-500 ring-1 ring-blue-400' : 'border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600'} rounded-lg p-3 text-left hover:shadow-md transition-all">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-xs text-gray-400 dark:text-gray-500 truncate">${p.cat}</span>
+        ${inCart ? `<span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 text-xs rounded-full font-bold">${inCart.qty}</span>` : ''}
+      </div>
+      <p class="text-sm font-medium text-gray-800 dark:text-gray-100 leading-tight mb-2 line-clamp-2">${p.name}</p>
+      <div class="flex items-center justify-between">
+        <p class="text-base font-bold text-blue-600 dark:text-blue-400">S/ ${p.price.toFixed(2)}</p>
+        ${p.tax === 0 ? '<span class="text-xs bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 px-1.5 py-0.5 rounded">Sin IGV</span>' : ''}
+      </div>
+    </button>`;
+  }).join('')}</div>`;
+}
+
+function posCartHTML() {
+  const subtotal = S.cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const discount = S.posPromoDiscount;
+  const afterDiscount = Math.max(0, subtotal - discount);
+  const taxAmt = S.cart.reduce((s, i) => {
+    const prod = products.find(p => p.sku === i.sku);
+    return s + (prod ? i.price * i.qty * prod.tax / (1 + prod.tax) : 0);
+  }, 0);
+  const itemCount = S.cart.reduce((s, i) => s + i.qty, 0);
+  const payBtns = [
+    { id:'cash',       label:'Efectivo',  icon:'banknote'     },
+    { id:'visa',       label:'Visa',      icon:'credit-card'  },
+    { id:'mastercard', label:'MC',        icon:'credit-card'  },
+    { id:'yape',       label:'Yape',      icon:'smartphone'   },
+    { id:'plin',       label:'Plin',      icon:'smartphone'   },
+    { id:'cuotas',     label:'Cuotas',    icon:'layers'       },
+  ];
+  return `
+    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 shrink-0">
+      <h3 class="font-semibold flex items-center text-sm"><i data-lucide="shopping-basket" class="w-4 h-4 mr-2 text-blue-500"></i>Carrito <span class="ml-1.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-full text-xs font-bold">${itemCount}</span></h3>
+      ${S.cart.length ? `<button onclick="cancelSale()" class="text-xs text-red-500 hover:text-red-700 flex items-center"><i data-lucide="x-circle" class="w-3 h-3 mr-1"></i>Vaciar</button>` : ''}
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      ${S.cart.length === 0
+        ? `<div class="flex flex-col items-center justify-center h-48 text-gray-400 dark:text-gray-500">
+             <i data-lucide="shopping-cart" class="w-12 h-12 mb-3 opacity-30"></i>
+             <p class="text-sm">Carrito vacío</p>
+             <p class="text-xs mt-1">Seleccione productos del catálogo</p>
+           </div>`
+        : `<div class="divide-y divide-gray-100 dark:divide-gray-700">
+            ${S.cart.map(item => `
+              <div class="flex items-center px-4 py-2.5 group">
+                <div class="flex-1 min-w-0 mr-2">
+                  <p class="text-sm font-medium leading-tight truncate">${item.name}</p>
+                  <p class="text-xs text-gray-400 mt-0.5">S/ ${item.price.toFixed(2)} c/u</p>
+                </div>
+                <div class="flex items-center space-x-1 shrink-0">
+                  <button onclick="updateCartQty('${item.sku}',-1)" class="w-6 h-6 rounded bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 flex items-center justify-center text-sm font-bold text-gray-700 dark:text-gray-300 leading-none">−</button>
+                  <span class="w-6 text-center text-sm font-semibold">${item.qty}</span>
+                  <button onclick="updateCartQty('${item.sku}',1)" class="w-6 h-6 rounded bg-gray-100 dark:bg-gray-700 hover:bg-green-100 dark:hover:bg-green-900/30 flex items-center justify-center text-sm font-bold text-gray-700 dark:text-gray-300 leading-none">+</button>
+                  <span class="w-16 text-right text-sm font-semibold">S/ ${(item.price * item.qty).toFixed(2)}</span>
+                  <button onclick="removeFromCart('${item.sku}')" class="ml-0.5 p-1 text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                </div>
+              </div>`).join('')}
+           </div>`}
+    </div>
+    <div class="border-t border-gray-200 dark:border-gray-700 px-4 pt-3 pb-4 shrink-0 space-y-3">
+      ${S.cart.length ? `
+        <div class="flex space-x-2">
+          <input id="promo-input" type="text" placeholder="Código de promoción" value="${S.posPromoCode}"
+            class="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase">
+          <button onclick="applyPromo()" class="px-3 py-1.5 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg hover:bg-gray-700 dark:hover:bg-gray-100 shrink-0">Aplicar</button>
+        </div>
+        ${S.posPromoDiscount > 0 ? `<div class="flex items-center text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-2.5 py-1.5"><i data-lucide="check-circle" class="w-3 h-3 mr-1.5 shrink-0"></i><span class="truncate">${S.posPromoDesc} (−S/ ${discount.toFixed(2)})</span></div>` : ''}
+        <div class="space-y-1 text-sm">
+          <div class="flex justify-between text-gray-500 dark:text-gray-400"><span>Subtotal</span><span>S/ ${subtotal.toFixed(2)}</span></div>
+          ${discount > 0 ? `<div class="flex justify-between text-green-600 dark:text-green-400"><span>Descuento</span><span>−S/ ${discount.toFixed(2)}</span></div>` : ''}
+          <div class="flex justify-between text-gray-500 dark:text-gray-400"><span>IGV incluido (18%)</span><span>S/ ${taxAmt.toFixed(2)}</span></div>
+          <div class="flex justify-between font-bold text-lg border-t border-gray-200 dark:border-gray-700 pt-2 mt-1">
+            <span>Total</span>
+            <span class="text-blue-600 dark:text-blue-400">S/ ${afterDiscount.toFixed(2)}</span>
+          </div>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1.5 font-medium">Medio de Pago</p>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${payBtns.map(b => `
+              <button onclick="selectPayment('${b.id}')" class="flex flex-col items-center justify-center py-2 px-1 rounded-lg border text-xs font-medium transition-colors ${S.posPayment === b.id ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' : 'border-gray-200 dark:border-gray-600 hover:border-blue-300 text-gray-700 dark:text-gray-300'}">
+                <i data-lucide="${b.icon}" class="w-4 h-4 mb-0.5"></i>${b.label}
+              </button>`).join('')}
+          </div>
+        </div>
+        <button onclick="processSale()" class="w-full py-3 rounded-lg text-sm font-semibold transition-colors ${S.posPayment ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'}">
+          ${S.posPayment ? `<span class="flex items-center justify-center"><i data-lucide="check-circle" class="w-4 h-4 mr-2"></i>Cobrar S/ ${afterDiscount.toFixed(2)}</span>` : 'Seleccione medio de pago'}
+        </button>
+      ` : `<div class="text-center py-2 text-sm text-gray-400 dark:text-gray-500">Agregue productos al carrito para continuar</div>`}
+    </div>`;
+}
+
+function afterPos() {
+  const searchEl = document.getElementById('pos-search');
+  if (searchEl) {
+    searchEl.addEventListener('input', e => {
+      S.posSearch = e.target.value;
+      refreshPosProducts();
+    });
+  }
+}
+
+function setPosCat(cat) { S.posCat = cat; renderPage(); }
+
+function refreshPosProducts() {
+  const el = document.getElementById('pos-products');
+  if (el) { el.innerHTML = posProductsHTML(); icons(); }
+}
+
+function refreshCart() {
+  const el = document.getElementById('pos-cart');
+  if (el) { el.innerHTML = posCartHTML(); icons(); }
+}
+
+function addToCart(sku) {
+  const prod = products.find(p => p.sku === sku);
+  if (!prod) return;
+  const existing = S.cart.find(i => i.sku === sku);
+  if (existing) { existing.qty++; }
+  else { S.cart.push({ sku, name: prod.name, price: prod.price, qty: 1 }); }
+  refreshCart();
+  refreshPosProducts();
+}
+
+function updateCartQty(sku, delta) {
+  const item = S.cart.find(i => i.sku === sku);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) S.cart = S.cart.filter(i => i.sku !== sku);
+  refreshCart();
+  refreshPosProducts();
+}
+
+function removeFromCart(sku) {
+  S.cart = S.cart.filter(i => i.sku !== sku);
+  refreshCart();
+  refreshPosProducts();
+}
+
+function selectPayment(method) {
+  S.posPayment = S.posPayment === method ? null : method;
+  refreshCart();
+}
+
+function applyPromo() {
+  const code = (document.getElementById('promo-input')?.value || '').trim().toUpperCase();
+  S.posPromoCode = code;
+  if (!code) { S.posPromoDiscount = 0; S.posPromoDesc = ''; refreshCart(); return; }
+  const promo = S.promotions.find(p => p.code === code && p.active);
+  if (!promo) {
+    modal('Código Inválido', `<div class="space-y-4">
+      <div class="flex items-start space-x-3 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-red-500 shrink-0 mt-0.5"></i>
+        <p class="text-sm text-red-700 dark:text-red-300">El código "<strong>${code}</strong>" no existe o está inactivo. Verifique e intente nuevamente.</p>
+      </div>
+      <div class="flex justify-end"><button onclick="closeModal()" class="px-4 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg">Cerrar</button></div>
+    </div>`);
+    icons();
+    return;
+  }
+  const subtotal = S.cart.reduce((s, i) => s + i.price * i.qty, 0);
+  if (promo.type === 'percent') {
+    S.posPromoDiscount = parseFloat((subtotal * promo.value / 100).toFixed(2));
+    S.posPromoDesc = promo.desc;
+  } else if (promo.type === 'fixed') {
+    S.posPromoDiscount = promo.value;
+    S.posPromoDesc = promo.desc;
+  } else {
+    S.posPromoDiscount = 0;
+    S.posPromoDesc = promo.desc + ' (aplicado automáticamente)';
+  }
+  refreshCart();
+}
+
+function cancelSale() {
+  S.cart = []; S.posPayment = null; S.posPromoCode = ''; S.posPromoDiscount = 0; S.posPromoDesc = '';
+  refreshCart(); refreshPosProducts();
+}
+
+function processSale() {
+  if (!S.posPayment || !S.cart.length) return;
+  const subtotal = S.cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const total = parseFloat(Math.max(0, subtotal - S.posPromoDiscount).toFixed(2));
+  const txId = `TXN-20260317-${String(S.nextTxNum).padStart(3,'0')}`;
+  S.nextTxNum++;
+  const methodMap = { cash:'Efectivo', visa:'Visa', mastercard:'Mastercard', yape:'Yape', plin:'Plin', cuotas:'Cuotas Falabella' };
+  const now = new Date();
+  const timeStr = now.toTimeString().slice(0,5);
+  S.transactions.unshift({
+    id: txId, date:'2026-03-17', time: timeStr, cashier:'María López',
+    items: S.cart.reduce((s, i) => s + i.qty, 0),
+    total, method: methodMap[S.posPayment], status:'Completada', brand:'tottus',
+    prods: S.cart.map(i => ({ n:i.name, qty:i.qty, p:i.price })),
+  });
+  showReceipt(txId);
+  S.cart = []; S.posPayment = null; S.posPromoCode = ''; S.posPromoDiscount = 0; S.posPromoDesc = '';
+}
+
+function showReceipt(txId) {
+  const tx = S.transactions.find(t => t.id === txId);
+  if (!tx) return;
+  modal('Venta Completada', `
+    <div class="space-y-4">
+      <div class="text-center bg-gray-50 dark:bg-gray-900 rounded-lg py-4 px-3">
+        <div class="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-2">
+          <i data-lucide="check" class="w-7 h-7 text-green-600 dark:text-green-400"></i>
+        </div>
+        <p class="font-bold text-red-700 dark:text-red-400">Tottus San Miguel</p>
+        <p class="text-xs text-gray-500">Caja 03 &middot; ${tx.cashier}</p>
+        <p class="text-xs text-gray-500">${tx.date} ${tx.time}</p>
+        <p class="text-xs font-mono text-gray-400 mt-1">${tx.id}</p>
+      </div>
+      <div class="space-y-1.5 text-sm">
+        ${tx.prods.map(p => `<div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">${p.n} × ${p.qty}</span><span class="font-medium">S/ ${(p.p * p.qty).toFixed(2)}</span></div>`).join('')}
+      </div>
+      <div class="border-t border-gray-200 dark:border-gray-700 pt-3 space-y-1">
+        <div class="flex justify-between text-sm text-gray-500"><span>Subtotal</span><span>S/ ${tx.total.toFixed(2)}</span></div>
+        <div class="flex justify-between font-bold text-lg"><span>TOTAL</span><span class="text-blue-600 dark:text-blue-400">S/ ${tx.total.toFixed(2)}</span></div>
+        <div class="flex justify-between text-sm text-gray-500"><span>Medio de pago</span><span>${tx.method}</span></div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-1">
+        <button onclick="closeModal(); refreshPosProducts();" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cerrar</button>
+        <button onclick="closeModal(); refreshCart(); refreshPosProducts();" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">Nueva Venta</button>
+      </div>
+    </div>`);
+  icons();
+}
+
+// ─────────────────────────────────────────────
+// TRANSACTIONS PAGE
+// ─────────────────────────────────────────────
+function transactionsHTML() {
+  const q = S.txSearch.toLowerCase();
+  const filtered = S.transactions.filter(t => {
+    const matchQ = !q || t.id.toLowerCase().includes(q) || t.cashier.toLowerCase().includes(q) || t.method.toLowerCase().includes(q);
+    const matchS = S.txStatus === 'all' || t.status === S.txStatus;
+    return matchQ && matchS;
+  });
+  const todayTx = S.transactions.filter(t => t.date === '2026-03-17');
+  const completedRevenue = todayTx.filter(t => t.status === 'Completada').reduce((s, t) => s + t.total, 0);
+  const completedCount = todayTx.filter(t => t.status === 'Completada').length;
+  const cancelledCount = todayTx.filter(t => t.status === 'Anulada').length;
+  const returnedCount  = todayTx.filter(t => t.status === 'Devuelta').length;
+
+  return `<div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold">Historial de Transacciones</h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Ventas, anulaciones y devoluciones del sistema</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      ${[
+        { label:'Ingresos Hoy',     val:'S/ '+completedRevenue.toFixed(2), sub:completedCount+' ventas completadas',    icon:'trending-up',    color:'text-blue-600',  bg:'bg-blue-50 dark:bg-blue-900/20'   },
+        { label:'Completadas',      val:String(completedCount),            sub:'de '+todayTx.length+' transacciones',   icon:'check-circle',   color:'text-green-600', bg:'bg-green-50 dark:bg-green-900/20' },
+        { label:'Anuladas',         val:String(cancelledCount),            sub:'requirieron supervisor',                icon:'x-circle',       color:'text-red-600',   bg:'bg-red-50 dark:bg-red-900/20'     },
+        { label:'Devoluciones',     val:String(returnedCount),             sub:'reembolsos procesados',                 icon:'rotate-ccw',     color:'text-yellow-600',bg:'bg-yellow-50 dark:bg-yellow-900/20'},
+      ].map(k => `
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-xs text-gray-500 dark:text-gray-400">${k.label}</p>
+            <div class="${k.bg} p-1.5 rounded-lg"><i data-lucide="${k.icon}" class="w-4 h-4 ${k.color}"></i></div>
+          </div>
+          <p class="text-xl font-bold ${k.color}">${k.val}</p>
+          <p class="text-xs text-gray-400 mt-0.5">${k.sub}</p>
+        </div>`).join('')}
+    </div>
+    <div class="flex flex-col sm:flex-row gap-3 mb-4">
+      <div class="flex-1 relative">
+        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></i>
+        <input id="tx-search" type="text" value="${S.txSearch}" placeholder="Buscar por ID, cajero, medio de pago..."
+          class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div class="relative">
+        <button id="tx-status-btn" class="flex items-center px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          <i data-lucide="filter" class="w-4 h-4 mr-2"></i>
+          ${S.txStatus === 'all' ? 'Todos los estados' : S.txStatus}
+          <i data-lucide="chevron-down" class="w-4 h-4 ml-2"></i>
+        </button>
+        <div id="drop-tx-status" data-drop class="right-0 top-11 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-48">
+          ${['all','Completada','Anulada','Devuelta'].map(s => `<button onclick="setTxStatus('${s}')" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${s === 'all' ? 'Todos los estados' : s}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">ID / Fecha</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Cajero</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Ítems</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Método</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Estado</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Marca</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            ${filtered.length === 0
+              ? `<tr><td colspan="8" class="px-4 py-12 text-center text-gray-400 dark:text-gray-500">No se encontraron transacciones</td></tr>`
+              : filtered.map(t => {
+                const brand = brandOf(t.brand);
+                return `<tr class="hover:bg-gray-50 dark:hover:bg-gray-900/30 ${t.status === 'Anulada' ? 'opacity-60' : ''}">
+                  <td class="px-4 py-3">
+                    <p class="text-xs font-mono font-semibold text-gray-800 dark:text-gray-200">${t.id}</p>
+                    <p class="text-xs text-gray-400 mt-0.5">${t.date} &middot; ${t.time}</p>
+                  </td>
+                  <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">${t.cashier}</td>
+                  <td class="px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300">${t.items}</td>
+                  <td class="px-4 py-3 text-sm text-right font-bold">S/ ${t.total.toFixed(2)}</td>
+                  <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${t.method}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${statusBadge(t.status)}">${t.status}</span></td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${brand ? brand.color : ''}">${brand ? brand.name : t.brand}</span></td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center space-x-3">
+                      <button onclick="viewTransaction('${t.id}')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium">Ver</button>
+                      ${t.status === 'Completada' ? `<button onclick="openCancelTx('${t.id}')" class="text-xs text-red-500 dark:text-red-400 hover:underline font-medium">Anular</button>` : ''}
+                    </div>
+                  </td>
+                </tr>`;
+              }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="text-xs text-gray-400 mt-3">Mostrando ${filtered.length} de ${S.transactions.length} transacciones</p>
+  </div>`;
+}
+
+function afterTransactions() {
+  document.getElementById('tx-search').addEventListener('input', e => { S.txSearch = e.target.value; renderPage(); });
+  document.getElementById('tx-status-btn').addEventListener('click', e => { e.stopPropagation(); toggleDrop(e, 'drop-tx-status'); });
+}
+
+function setTxStatus(s) { S.txStatus = s; closeDrops(); renderPage(); }
+
+function viewTransaction(id) {
+  const tx = S.transactions.find(t => t.id === id);
+  if (!tx) return;
+  const brand = brandOf(tx.brand);
+  modal(`Detalle: ${tx.id}`, `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-2"><span class="text-gray-500 text-xs block">Fecha y Hora</span><span class="font-medium">${tx.date} &middot; ${tx.time}</span></div>
+        <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-2"><span class="text-gray-500 text-xs block">Cajero</span><span class="font-medium">${tx.cashier}</span></div>
+        <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-2"><span class="text-gray-500 text-xs block">Método de Pago</span><span class="font-medium">${tx.method}</span></div>
+        <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-2"><span class="text-gray-500 text-xs block">Estado</span><span class="px-2 py-0.5 rounded-full text-xs font-medium ${statusBadge(tx.status)}">${tx.status}</span></div>
+      </div>
+      <div>
+        <h4 class="text-sm font-semibold mb-2">Productos</h4>
+        <div class="space-y-1.5 text-sm">
+          ${tx.prods.map(p => `<div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">${p.n} × ${p.qty}</span><span class="font-medium">S/ ${(p.p * p.qty).toFixed(2)}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="flex justify-between font-bold text-lg border-t border-gray-200 dark:border-gray-700 pt-3">
+        <span>Total</span><span class="text-blue-600 dark:text-blue-400">S/ ${tx.total.toFixed(2)}</span>
+      </div>
+      <div class="flex justify-end space-x-2">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cerrar</button>
+        ${tx.status === 'Completada' ? `<button onclick="closeModal(); openCancelTx('${tx.id}');" class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700">Anular Transacción</button>` : ''}
+      </div>
+    </div>`);
+  icons();
+}
+
+function openCancelTx(id) {
+  modal('Anular Transacción', `
+    <div class="space-y-4">
+      <div class="flex items-start space-x-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-red-500 shrink-0 mt-0.5"></i>
+        <div>
+          <p class="text-sm font-semibold text-red-800 dark:text-red-300">Requiere autorización del supervisor</p>
+          <p class="text-xs text-red-600 dark:text-red-400 mt-0.5">Esta operación es irreversible. El reembolso se procesará automáticamente.</p>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Código de Supervisor <span class="text-gray-400 font-normal">(demo: SUP123)</span></label>
+        <input id="m-sup-code" type="password" placeholder="Ingrese código de autorización"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Motivo de Anulación</label>
+        <select id="m-cancel-reason" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option>Error de cajero</option>
+          <option>Producto incorrecto</option>
+          <option>Falla del sistema</option>
+          <option>Solicitud del cliente</option>
+          <option>Error de precio</option>
+        </select>
+      </div>
+      <div class="flex justify-end space-x-2">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
+        <button onclick="confirmCancelTx('${id}')" class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700">Confirmar Anulación</button>
+      </div>
+    </div>`);
+  icons();
+}
+
+function confirmCancelTx(id) {
+  const code = document.getElementById('m-sup-code')?.value;
+  if (code !== 'SUP123') {
+    document.getElementById('m-sup-code').classList.add('border-red-500');
+    document.getElementById('m-sup-code').placeholder = 'Código incorrecto. Use: SUP123';
+    return;
+  }
+  S.transactions = S.transactions.map(t => t.id === id ? {...t, status:'Anulada'} : t);
+  closeModal(); renderPage();
+}
+
+// ─────────────────────────────────────────────
+// RETURNS PAGE
+// ─────────────────────────────────────────────
+function returnsHTML() {
+  return `<div class="p-6">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold">Devoluciones</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Procese devoluciones por productos dañados, vencidos o incorrectos</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 mb-6">
+      <h3 class="font-semibold flex items-center mb-4"><i data-lucide="search" class="w-5 h-5 mr-2 text-blue-500"></i>Buscar Transacción a Devolver</h3>
+      <div class="flex space-x-3 mb-1">
+        <input id="return-search" type="text" value="${S.returnSearch}" placeholder="Ingrese ID de transacción (ej: TXN-20260317-111)"
+          class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button onclick="searchForReturn()" class="px-4 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg hover:bg-gray-700 dark:hover:bg-gray-100 shrink-0">Buscar</button>
+      </div>
+      <p class="text-xs text-gray-400 mb-4">Pruebe con: TXN-20260317-109, TXN-20260317-106, TXN-20260317-104</p>
+      ${S.returnTx ? returnTxDetails() : ''}
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+        <h3 class="font-semibold flex items-center"><i data-lucide="rotate-ccw" class="w-5 h-5 mr-2 text-orange-500"></i>Historial de Devoluciones</h3>
+        <span class="text-sm text-gray-500">${S.returns.length} devoluciones registradas</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">ID Devolución</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Transacción Origen</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Fecha</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Cajero</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Motivo</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Reembolso</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            ${S.returns.map(r => `
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/30">
+                <td class="px-4 py-3 text-xs font-mono font-semibold text-gray-700 dark:text-gray-200">${r.id}</td>
+                <td class="px-4 py-3 text-xs font-mono text-blue-600 dark:text-blue-400 cursor-pointer hover:underline" onclick="viewTransaction('${r.txId}')">${r.txId}</td>
+                <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${r.date} ${r.time}</td>
+                <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${r.cashier}</td>
+                <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${r.reason}</td>
+                <td class="px-4 py-3 text-sm text-right font-bold text-orange-600 dark:text-orange-400">−S/ ${r.total.toFixed(2)}</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">${r.status}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+function returnTxDetails() {
+  const tx = S.returnTx;
+  return `<div class="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20 mt-3">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <p class="font-semibold text-sm">${tx.id}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">${tx.date} &middot; ${tx.time} &middot; ${tx.cashier} &middot; ${tx.method}</p>
+      </div>
+      <span class="px-2 py-0.5 rounded-full text-xs font-medium ${statusBadge(tx.status)}">${tx.status}</span>
+    </div>
+    <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-2">Seleccione los productos a devolver:</p>
+    <div class="space-y-2 mb-4">
+      ${tx.prods.map((p, i) => `
+        <div class="flex items-center space-x-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2.5">
+          <input type="checkbox" id="ret-item-${i}" class="rounded accent-blue-600 shrink-0">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${p.n}</p>
+            <p class="text-xs text-gray-400">S/ ${p.p.toFixed(2)} × ${p.qty} = S/ ${(p.p * p.qty).toFixed(2)}</p>
+          </div>
+          <div class="flex items-center space-x-1.5 shrink-0">
+            <span class="text-xs text-gray-500">Qty:</span>
+            <input type="number" id="ret-qty-${i}" min="1" max="${p.qty}" value="1"
+              class="w-12 px-1.5 py-0.5 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-center focus:outline-none focus:ring-1 focus:ring-blue-500">
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="flex items-center space-x-3">
+      <select id="return-reason" class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="">Seleccione motivo de devolución</option>
+        <option>Producto dañado</option>
+        <option>Producto vencido</option>
+        <option>Producto equivocado</option>
+        <option>Cambio de opinión</option>
+        <option>Falla del producto</option>
+      </select>
+      <button onclick="processReturn()" class="px-4 py-2 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 shrink-0">
+        Procesar Devolución
+      </button>
+    </div>
+  </div>`;
+}
+
+function afterReturns() {
+  const el = document.getElementById('return-search');
+  if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') searchForReturn(); });
+}
+
+function searchForReturn() {
+  const q = (document.getElementById('return-search')?.value || '').trim().toUpperCase();
+  S.returnSearch = q;
+  const tx = S.transactions.find(t => t.id === q);
+  if (!tx) {
+    S.returnTx = null;
+    modal('Transacción No Encontrada', `<div class="space-y-4">
+      <div class="flex items-start space-x-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-yellow-500 shrink-0 mt-0.5"></i>
+        <p class="text-sm text-yellow-700 dark:text-yellow-300">No se encontró la transacción <strong>${q}</strong>. Verifique el ID e intente nuevamente.</p>
+      </div>
+      <div class="flex justify-end"><button onclick="closeModal()" class="px-4 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg">Cerrar</button></div>
+    </div>`);
+    icons();
+    return;
+  }
+  if (tx.status === 'Anulada') {
+    S.returnTx = null;
+    modal('No Procesable', `<div class="space-y-4">
+      <div class="flex items-start space-x-3 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+        <i data-lucide="x-circle" class="w-5 h-5 text-red-500 shrink-0 mt-0.5"></i>
+        <p class="text-sm text-red-700 dark:text-red-300">La transacción ${q} está anulada. No se puede procesar una devolución sobre una transacción anulada.</p>
+      </div>
+      <div class="flex justify-end"><button onclick="closeModal()" class="px-4 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg">Cerrar</button></div>
+    </div>`);
+    icons();
+    return;
+  }
+  S.returnTx = tx;
+  renderPage();
+}
+
+function processReturn() {
+  const tx = S.returnTx;
+  if (!tx) return;
+  const reason = document.getElementById('return-reason')?.value;
+  if (!reason) { alert('Por favor seleccione un motivo de devolución.'); return; }
+  let selectedItems = [];
+  let total = 0;
+  tx.prods.forEach((p, i) => {
+    const cb = document.getElementById(`ret-item-${i}`);
+    if (cb && cb.checked) {
+      const qty = Math.min(parseInt(document.getElementById(`ret-qty-${i}`)?.value || '1'), p.qty);
+      selectedItems.push({ n: p.n, qty, p: p.p });
+      total += p.p * qty;
+    }
+  });
+  if (!selectedItems.length) { alert('Seleccione al menos un producto para devolver.'); return; }
+  total = parseFloat(total.toFixed(2));
+  const returnId = `DEV-20260317-${String(S.returns.length + 5).padStart(3,'0')}`;
+  const now = new Date();
+  S.returns.unshift({ id:returnId, txId:tx.id, date:'2026-03-17', time:now.toTimeString().slice(0,5), cashier:'María López', reason, total, status:'Completada', items:selectedItems });
+  S.transactions = S.transactions.map(t => t.id === tx.id ? {...t, status:'Devuelta'} : t);
+  S.returnTx = null; S.returnSearch = '';
+  modal('Devolución Completada', `
+    <div class="space-y-4">
+      <div class="flex items-center space-x-3 text-green-600 dark:text-green-400">
+        <div class="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center shrink-0">
+          <i data-lucide="check" class="w-6 h-6"></i>
+        </div>
+        <div><p class="font-semibold">Devolución procesada exitosamente</p><p class="text-xs text-gray-500 dark:text-gray-400">${returnId}</p></div>
+      </div>
+      <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 space-y-1.5 text-sm">
+        ${selectedItems.map(i => `<div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">${i.n} × ${i.qty}</span><span>S/ ${(i.p*i.qty).toFixed(2)}</span></div>`).join('')}
+        <div class="flex justify-between font-bold border-t border-gray-200 dark:border-gray-700 pt-2 mt-1 text-orange-600 dark:text-orange-400"><span>Reembolso Total</span><span>S/ ${total.toFixed(2)}</span></div>
+      </div>
+      <div class="flex justify-end"><button onclick="closeModal(); renderPage();" class="px-4 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg">Cerrar</button></div>
+    </div>`);
+  icons();
+}
+
+// ─────────────────────────────────────────────
+// PROMOTIONS PAGE
+// ─────────────────────────────────────────────
+function promotionsHTML() {
+  const q = S.promoSearch.toLowerCase();
+  const filtered = S.promotions.filter(p => {
+    const matchQ = !q || p.code.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+    const matchB = S.promoBrand === 'all' || p.brand === S.promoBrand || p.brand === 'all';
+    return matchQ && matchB;
+  });
+  const typeBadge = t => ({ percent:'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300', fixed:'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300', '2x1':'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300', '3x2':'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-300' }[t] || 'bg-gray-100 text-gray-700');
+  const typeLabel = t => ({ percent:'% Descuento', fixed:'Monto Fijo', '2x1':'2×1', '3x2':'3×2' }[t] || t);
+  const brandLabel = b => b === 'all' ? 'Todas' : (brandOf(b)?.name || b);
+  const activeBrand = S.promoBrand === 'all' ? 'Todas las marcas' : brandLabel(S.promoBrand);
+
+  return `<div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold">Promociones y Descuentos</h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Reglas de negocio configurables por marca y país — sin redespliegue del núcleo</p>
+      </div>
+      <button onclick="openAddPromo()" class="flex items-center px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+        <i data-lucide="plus" class="w-4 h-4 mr-2"></i>Nueva Promoción
+      </button>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      ${[
+        { label:'Activas',   val: S.promotions.filter(p=>p.active).length,            icon:'check-circle', color:'text-green-600',  bg:'bg-green-50 dark:bg-green-900/20'   },
+        { label:'Inactivas', val: S.promotions.filter(p=>!p.active).length,           icon:'pause-circle', color:'text-gray-500',   bg:'bg-gray-100 dark:bg-gray-700/30'    },
+        { label:'Tottus',    val: S.promotions.filter(p=>p.brand==='tottus'||p.brand==='all').length, icon:'tag', color:'text-red-600', bg:'bg-red-50 dark:bg-red-900/20' },
+        { label:'Sodimac',   val: S.promotions.filter(p=>p.brand==='sodimac'||p.brand==='all').length,icon:'tag', color:'text-orange-600',bg:'bg-orange-50 dark:bg-orange-900/20'},
+      ].map(s => `
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 flex items-center space-x-4">
+          <div class="${s.bg} rounded-lg p-2.5"><i data-lucide="${s.icon}" class="w-5 h-5 ${s.color}"></i></div>
+          <div><p class="text-2xl font-bold ${s.color}">${s.val}</p><p class="text-xs text-gray-500 dark:text-gray-400">${s.label}</p></div>
+        </div>`).join('')}
+    </div>
+    <div class="flex gap-3 mb-4">
+      <div class="flex-1 relative">
+        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></i>
+        <input id="promo-search" type="text" value="${S.promoSearch}" placeholder="Buscar por código o descripción..."
+          class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div class="relative">
+        <button id="promo-brand-btn" class="flex items-center px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          <i data-lucide="filter" class="w-4 h-4 mr-2"></i>${activeBrand}<i data-lucide="chevron-down" class="w-4 h-4 ml-2"></i>
+        </button>
+        <div id="drop-promo-brand" data-drop class="right-0 top-11 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-44">
+          <button onclick="setPromoBrand('all')" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">Todas las marcas</button>
+          ${brands.map(b => `<button onclick="setPromoBrand('${b.id}')" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${b.name}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Descripción</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tipo</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Valor</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Marca</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Vence</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            ${filtered.length === 0
+              ? `<tr><td colspan="8" class="px-4 py-12 text-center text-gray-400 dark:text-gray-500">No se encontraron promociones</td></tr>`
+              : filtered.map(p => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/30">
+                  <td class="px-4 py-3"><span class="font-mono text-sm font-bold bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">${p.code}</span></td>
+                  <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 max-w-xs">${p.desc}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${typeBadge(p.type)}">${typeLabel(p.type)}</span></td>
+                  <td class="px-4 py-3 text-sm font-semibold">${p.type === 'percent' ? p.value + '%' : p.type === 'fixed' ? 'S/ ' + p.value : '—'}</td>
+                  <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${brandLabel(p.brand)}</td>
+                  <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">${p.expiry}</td>
+                  <td class="px-4 py-3">
+                    <button onclick="togglePromo('${p.id}')" class="px-2 py-0.5 rounded-full text-xs font-medium ${p.active ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'} hover:opacity-80 transition-opacity">
+                      ${p.active ? 'Activa' : 'Inactiva'}
+                    </button>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center space-x-1">
+                      <button onclick="openEditPromo('${p.id}')" class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded"><i data-lucide="edit" class="w-4 h-4"></i></button>
+                      <button onclick="deletePromo('${p.id}')" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </td>
+                </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterPromotions() {
+  document.getElementById('promo-search').addEventListener('input', e => { S.promoSearch = e.target.value; renderPage(); });
+  document.getElementById('promo-brand-btn').addEventListener('click', e => { e.stopPropagation(); toggleDrop(e, 'drop-promo-brand'); });
+}
+
+function setPromoBrand(b) { S.promoBrand = b; closeDrops(); renderPage(); }
+function togglePromo(id) { S.promotions = S.promotions.map(p => p.id === id ? {...p, active: !p.active} : p); renderPage(); }
+function deletePromo(id) {
+  if (!confirm('¿Eliminar esta promoción permanentemente?')) return;
+  S.promotions = S.promotions.filter(p => p.id !== id); renderPage();
+}
+
+function promoFormHTML(ex) {
+  return `<div class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Código</label>
+        <input id="m-promo-code" type="text" value="${ex?.code||''}" placeholder="CODIGO10"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo</label>
+        <select id="m-promo-type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          ${[['percent','% Descuento'],['fixed','Monto Fijo'],['2x1','2×1'],['3x2','3×2']].map(([v,l]) => `<option value="${v}" ${ex?.type===v?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descripción</label>
+      <input id="m-promo-desc" type="text" value="${ex?.desc||''}" placeholder="Descripción de la promoción"
+        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Valor (% o S/)</label>
+        <input id="m-promo-value" type="number" value="${ex?.value||0}" min="0"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha de expiración</label>
+        <input id="m-promo-expiry" type="date" value="${ex?.expiry||'2026-06-30'}"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Marca</label>
+      <select id="m-promo-brand" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="all" ${!ex||ex.brand==='all'?'selected':''}>Todas las marcas</option>
+        ${brands.map(b => `<option value="${b.id}" ${ex?.brand===b.id?'selected':''}>${b.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="flex justify-end space-x-2 pt-1">
+      <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
+      <button onclick="${ex ? `saveEditPromo('${ex.id}')` : 'saveNewPromo()'}" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">${ex ? 'Guardar Cambios' : 'Crear Promoción'}</button>
+    </div>
+  </div>`;
+}
+
+function openAddPromo()    { modal('Nueva Promoción', promoFormHTML(null)); icons(); }
+function openEditPromo(id) { const p = S.promotions.find(x => x.id === id); if (p) { modal('Editar Promoción', promoFormHTML(p)); icons(); } }
+
+function saveNewPromo() {
+  const code = (document.getElementById('m-promo-code')?.value || '').trim().toUpperCase();
+  const desc = (document.getElementById('m-promo-desc')?.value || '').trim();
+  if (!code || !desc) { alert('Complete el código y la descripción.'); return; }
+  S.promotions.push({ id:`PRO-${String(S.promotions.length+1).padStart(3,'0')}`, code, desc,
+    type: document.getElementById('m-promo-type').value,
+    value: parseFloat(document.getElementById('m-promo-value').value||'0'),
+    brand: document.getElementById('m-promo-brand').value,
+    expiry: document.getElementById('m-promo-expiry').value,
+    active: true });
+  closeModal(); renderPage();
+}
+
+function saveEditPromo(id) {
+  const code = (document.getElementById('m-promo-code')?.value || '').trim().toUpperCase();
+  const desc = (document.getElementById('m-promo-desc')?.value || '').trim();
+  if (!code || !desc) { alert('Complete el código y la descripción.'); return; }
+  S.promotions = S.promotions.map(p => p.id !== id ? p : { ...p, code, desc,
+    type: document.getElementById('m-promo-type').value,
+    value: parseFloat(document.getElementById('m-promo-value').value||'0'),
+    brand: document.getElementById('m-promo-brand').value,
+    expiry: document.getElementById('m-promo-expiry').value });
+  closeModal(); renderPage();
+}
+
+// ─────────────────────────────────────────────
+// SUPERVISION PAGE
+// ─────────────────────────────────────────────
+function supervisionHTML() {
+  const todayTx    = S.transactions.filter(t => t.date === '2026-03-17');
+  const completed  = todayTx.filter(t => t.status === 'Completada');
+  const cancelled  = todayTx.filter(t => t.status === 'Anulada');
+  const returned   = todayTx.filter(t => t.status === 'Devuelta');
+  const revenue    = completed.reduce((s, t) => s + t.total, 0);
+
+  const cashierRows = [
+    { name:'María López',   role:'Cajero',     caja:'03', shift:'Mañana', txCount:89,  avgTime:'2:31', total:4823.50, inc:0 },
+    { name:'Ana García',    role:'Cajero',     caja:'02', shift:'Mañana', txCount:95,  avgTime:'2:22', total:5104.80, inc:0 },
+    { name:'Carlos Huamán', role:'Cajero',     caja:'04', shift:'Mañana', txCount:74,  avgTime:'2:48', total:3920.10, inc:1 },
+    { name:'Pedro Ramos',   role:'Cajero',     caja:'01', shift:'Tarde',  txCount:61,  avgTime:'3:05', total:3241.20, inc:2 },
+    { name:'Rosa Quispe',   role:'Supervisor', caja:'—',  shift:'Mañana', txCount:0,   avgTime:'—',    total:0,       inc:0 },
+    { name:'Jorge Mendoza', role:'Supervisor', caja:'—',  shift:'Tarde',  txCount:0,   avgTime:'—',    total:0,       inc:0 },
+  ];
+
+  return `<div class="p-6">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold">Panel de Supervisión</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">KPIs en tiempo real &middot; 17 de Marzo 2026 &middot; Tienda San Miguel</p>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      ${[
+        { label:'Uptime del Sistema',          val:'99.97%',         sub:'SLA objetivo: 99.9%',              icon:'activity',     color:'text-green-600',  bg:'bg-green-50 dark:bg-green-900/20',   trend:'↑ Por encima del objetivo' },
+        { label:'Ingresos Hoy',                val:'S/ '+revenue.toFixed(0), sub:completed.length+' ventas completadas', icon:'trending-up', color:'text-blue-600', bg:'bg-blue-50 dark:bg-blue-900/20', trend:'↑ +12% vs. ayer' },
+        { label:'Tiempo Prom. Transacción',    val:'2m 34s',         sub:'Objetivo: menos de 3 min',         icon:'clock',        color:'text-purple-600', bg:'bg-purple-50 dark:bg-purple-900/20', trend:'↓ −18s vs. sistema legado' },
+        { label:'Incidentes Críticos',         val:String(cancelled.length + returned.length), sub:'este turno', icon:'alert-circle', color: cancelled.length+returned.length > 3 ? 'text-red-600' : 'text-orange-600', bg:'bg-orange-50 dark:bg-orange-900/20', trend:'Reducción del 50% en objetivo' },
+      ].map(k => `
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+          <div class="flex items-start justify-between mb-3">
+            <p class="text-xs text-gray-500 dark:text-gray-400">${k.label}</p>
+            <div class="${k.bg} p-2 rounded-lg"><i data-lucide="${k.icon}" class="w-4 h-4 ${k.color}"></i></div>
+          </div>
+          <p class="text-2xl font-bold ${k.color} mb-0.5">${k.val}</p>
+          <p class="text-xs text-gray-400">${k.sub}</p>
+          <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">${k.trend}</p>
+        </div>`).join('')}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="bar-chart-3" class="w-5 h-5 mr-2 text-blue-500"></i>Transacciones por Hora (Hoy)</h3>
+        <canvas id="chart-hourly" height="110"></canvas>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="pie-chart" class="w-5 h-5 mr-2 text-purple-500"></i>Estado de Transacciones</h3>
+        <canvas id="chart-status" height="180"></canvas>
+        <div class="flex flex-col space-y-2 mt-4">
+          ${[{label:'Completadas',val:completed.length,c:'bg-green-500'},{label:'Anuladas',val:cancelled.length,c:'bg-red-500'},{label:'Devueltas',val:returned.length,c:'bg-yellow-500'}].map(s => `
+            <div class="flex items-center justify-between text-sm">
+              <div class="flex items-center"><div class="w-3 h-3 rounded-full ${s.c} mr-2 shrink-0"></div><span>${s.label}</span></div>
+              <span class="font-semibold">${s.val}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-6">
+      <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+        <h3 class="font-semibold flex items-center"><i data-lucide="users" class="w-5 h-5 mr-2 text-teal-500"></i>Rendimiento de Cajeros &mdash; Turno Mañana</h3>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Cajero</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Rol</th>
+              <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Caja</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Turno</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Transacciones</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tiempo Prom.</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Total Ventas</th>
+              <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Incidentes</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            ${cashierRows.map(c => `
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/30">
+                <td class="px-4 py-3">
+                  <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-full bg-teal-100 dark:bg-teal-900 flex items-center justify-center text-xs font-bold text-teal-700 dark:text-teal-300 shrink-0">${c.name.split(' ').map(n=>n[0]).join('')}</div>
+                    <span class="text-sm font-medium">${c.name}</span>
+                  </div>
+                </td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${c.role==='Supervisor'?'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300':'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'}">${c.role}</span></td>
+                <td class="px-4 py-3 text-sm text-center text-gray-600 dark:text-gray-300">${c.caja}</td>
+                <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${c.shift}</td>
+                <td class="px-4 py-3 text-sm text-right font-semibold">${c.txCount || '—'}</td>
+                <td class="px-4 py-3 text-sm text-right ${c.avgTime !== '—' && c.avgTime > '3:00' ? 'text-red-600 font-semibold' : 'text-gray-700 dark:text-gray-300'}">${c.avgTime}</td>
+                <td class="px-4 py-3 text-sm text-right font-semibold">${c.total > 0 ? 'S/ '+c.total.toFixed(2) : '—'}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${c.inc > 0 ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300' : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'}">${c.inc}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="target" class="w-5 h-5 mr-2 text-indigo-500"></i>KPIs de Éxito del Proyecto</h3>
+        <div class="space-y-4">
+          ${[
+            { label:'Reducción de incidentes críticos',       target:'50%',    actual:'47%',    pct:94,  c:'bg-green-500'  },
+            { label:'Reducción tiempo por transacción',       target:'20%',    actual:'18%',    pct:90,  c:'bg-blue-500'   },
+            { label:'Disponibilidad del sistema (Uptime)',    target:'99.9%',  actual:'99.97%', pct:100, c:'bg-green-500'  },
+            { label:'Diferencias de flujo entre marcas',      target:'0',      actual:'0',      pct:100, c:'bg-purple-500' },
+          ].map(k => `
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-700 dark:text-gray-300">${k.label}</span>
+                <span class="font-semibold">${k.actual} / ${k.target}</span>
+              </div>
+              <div class="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-2">
+                <div class="${k.c} h-2 rounded-full" style="width:${k.pct}%"></div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="server" class="w-5 h-5 mr-2 text-gray-500"></i>Estado de Infraestructura</h3>
+        <div class="space-y-3">
+          ${[
+            { svc:'API Core (POS Engine)',          status:'Operativo',    latency:'12ms', dot:'bg-green-500',            col:'text-green-600 dark:text-green-400' },
+            { svc:'Servicio de Pagos',              status:'Operativo',    latency:'34ms', dot:'bg-green-500',            col:'text-green-600 dark:text-green-400' },
+            { svc:'Bus de Integración (SQS/SNS)',   status:'Operativo',    latency:'8ms',  dot:'bg-green-500',            col:'text-green-600 dark:text-green-400' },
+            { svc:'Sincronización de Catálogo',     status:'Operativo',    latency:'56ms', dot:'bg-green-500',            col:'text-green-600 dark:text-green-400' },
+            { svc:'Pipeline CI/CD (GitHub Actions)',status:'En ejecución', latency:'—',    dot:'bg-blue-500 animate-pulse-dot', col:'text-blue-600 dark:text-blue-400' },
+            { svc:'Base de Datos (PostgreSQL RDS)', status:'Operativo',    latency:'5ms',  dot:'bg-green-500',            col:'text-green-600 dark:text-green-400' },
+          ].map(s => `
+            <div class="flex items-center justify-between py-0.5">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-2 h-2 rounded-full ${s.dot} shrink-0"></div>
+                <span class="text-sm text-gray-700 dark:text-gray-300">${s.svc}</span>
+              </div>
+              <div class="flex items-center space-x-3 text-xs">
+                <span class="font-medium ${s.col}">${s.status}</span>
+                ${s.latency !== '—' ? `<span class="text-gray-400 font-mono">${s.latency}</span>` : ''}
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterSupervision() {
+  const isDark = S.dark;
+  const gridColor = isDark ? 'rgba(75,85,99,0.3)' : 'rgba(0,0,0,0.07)';
+  const tickColor = isDark ? '#9ca3af' : '#6b7280';
+
+  const todayTx   = S.transactions.filter(t => t.date === '2026-03-17');
+  const completed = todayTx.filter(t => t.status === 'Completada').length;
+  const cancelled = todayTx.filter(t => t.status === 'Anulada').length;
+  const returned  = todayTx.filter(t => t.status === 'Devuelta').length;
+
+  const hourlyCtx = document.getElementById('chart-hourly');
+  if (hourlyCtx) {
+    charts.hourly = new Chart(hourlyCtx, {
+      type: 'bar',
+      data: {
+        labels: ['08h','09h','10h','11h','12h','13h','14h','15h','16h','17h','18h','19h'],
+        datasets: [{
+          label: 'Transacciones',
+          data: [14, 32, 51, 67, 88, 95, 87, 74, 65, 58, 43, 26],
+          backgroundColor: isDark ? 'rgba(96,165,250,0.7)' : 'rgba(59,130,246,0.7)',
+          borderColor: isDark ? 'rgba(96,165,250,1)' : 'rgba(59,130,246,1)',
+          borderWidth: 1, borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend:{ display:false } },
+        scales: {
+          y: { beginAtZero:true, grid:{ color:gridColor }, ticks:{ color:tickColor, font:{ size:11 } } },
+          x: { grid:{ display:false }, ticks:{ color:tickColor, font:{ size:11 } } },
+        }
+      }
+    });
+  }
+
+  const statusCtx = document.getElementById('chart-status');
+  if (statusCtx) {
+    charts.status = new Chart(statusCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Completadas','Anuladas','Devueltas'],
+        datasets: [{ data:[completed, cancelled, returned], backgroundColor:['#22c55e','#ef4444','#f59e0b'], borderWidth:0 }]
+      },
+      options: { responsive:true, cutout:'72%', plugins:{ legend:{ display:false } } }
+    });
+  }
+  icons();
+}
+
+// ─────────────────────────────────────────────
+// CONFIG PAGE
+// ─────────────────────────────────────────────
+function configHTML() {
+  const brand = brandOf(S.configBrand) || brands[0];
+  const pmList = [
+    { id:'cash',       label:'Efectivo',          icon:'banknote',    desc:'Pago en efectivo con cambio automático'       },
+    { id:'visa',       label:'Visa',              icon:'credit-card', desc:'Débito y crédito Visa — Integración directa'  },
+    { id:'mastercard', label:'Mastercard',         icon:'credit-card', desc:'Débito y crédito Mastercard'                  },
+    { id:'amex',       label:'American Express',  icon:'credit-card', desc:'Tarjetas American Express'                    },
+    { id:'yape',       label:'Yape (BCP)',         icon:'smartphone',  desc:'Pago digital vía QR — 0% comisión'           },
+    { id:'plin',       label:'Plin (BBVA/BCP)',   icon:'smartphone',  desc:'Pago digital vía QR'                          },
+    { id:'cuotas',     label:'Cuotas Falabella',  icon:'layers',      desc:'Financiamiento 3, 6, 12 cuotas sin interés'  },
+  ];
+
+  return `<div class="p-6">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold">Configuración del Sistema</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Reglas de negocio, medios de pago e impuestos configurables por marca y país</p>
+    </div>
+    <div class="flex space-x-2 mb-6">
+      ${brands.map(b => `
+        <button onclick="setConfigBrand('${b.id}')" class="flex items-center px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors ${S.configBrand === b.id ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' : 'border-gray-200 dark:border-gray-700 hover:border-blue-300 text-gray-700 dark:text-gray-300'}">
+          <span class="px-2 py-0.5 rounded text-xs mr-2 ${b.color}">${b.name}</span>${b.country}
+        </button>`).join('')}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="store" class="w-5 h-5 mr-2 text-blue-500"></i>Información de Tienda &mdash; ${brand.name}</h3>
+        <div class="space-y-1">
+          ${[
+            ['Marca',            brand.name],
+            ['País / Región',    brand.country],
+            ['Tiendas activas',  String(brand.stores)],
+            ['Moneda',           brand.currency + ' (' + brand.symbol + ')'],
+            ['Tasa IGV/IVA',     (brand.taxRate*100).toFixed(0) + '%'],
+            ['Tienda actual',    'San Miguel'],
+            ['Terminal activo',  '#03'],
+            ['Versión del core', 'POS Engine v2.0.4'],
+          ].map(([k,v]) => `
+            <div class="flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
+              <span class="text-sm text-gray-500 dark:text-gray-400">${k}</span>
+              <span class="text-sm font-medium">${v}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="percent" class="w-5 h-5 mr-2 text-orange-500"></i>Impuestos por Categoría &mdash; ${brand.name}</h3>
+        <div class="space-y-1">
+          ${[
+            ['Lácteos, Panadería, Snacks', brand.taxRate],
+            ['Bebidas (alcohólicas y no)',  brand.taxRate],
+            ['Abarrotes',                   brand.taxRate],
+            ['Limpieza, Higiene, Bebé',     brand.taxRate],
+            ['Frutas frescas',              0.00],
+            ['Verduras frescas',            0.00],
+            ['Carnes y Pescados',           brand.taxRate],
+          ].map(([cat, rate]) => `
+            <div class="flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
+              <span class="text-sm text-gray-600 dark:text-gray-300">${cat}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${rate > 0 ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300' : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'}">${(rate*100).toFixed(0)}%</span>
+            </div>`).join('')}
+        </div>
+        <p class="text-xs text-gray-400 mt-3">Precios incluyen IGV. Tasas configurables por marca sin redespliegue del núcleo.</p>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="credit-card" class="w-5 h-5 mr-2 text-green-500"></i>Medios de Pago Habilitados</h3>
+        <div class="space-y-1">
+          ${pmList.map(pm => `
+            <div class="flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
+              <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center shrink-0">
+                  <i data-lucide="${pm.icon}" class="w-4 h-4 text-gray-600 dark:text-gray-300"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-medium">${pm.label}</p>
+                  <p class="text-xs text-gray-400">${pm.desc}</p>
+                </div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
+                <input type="checkbox" ${S.configPayments[pm.id] ? 'checked' : ''} onchange="togglePayment('${pm.id}', this.checked)" class="sr-only peer">
+                <div class="w-10 h-5 bg-gray-200 dark:bg-gray-600 rounded-full peer peer-checked:bg-blue-600 peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+              </label>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+        <h3 class="font-semibold flex items-center mb-4"><i data-lucide="git-branch" class="w-5 h-5 mr-2 text-purple-500"></i>Arquitectura y Despliegue</h3>
+        <div class="space-y-1">
+          ${[
+            { label:'Versión del Sistema',      val:'v2.0.4',               badge:'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'  },
+            { label:'Entorno',                  val:'Producción',            badge:'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'          },
+            { label:'Último Despliegue',        val:'2026-03-15 02:34 UTC', badge:null },
+            { label:'Pipeline CI/CD',           val:'GitHub Actions · main', badge:null },
+            { label:'Infraestructura',          val:'AWS ECS Fargate',       badge:null },
+            { label:'Base de Datos',            val:'PostgreSQL 15 · RDS',   badge:null },
+            { label:'Bus de Mensajes',          val:'Amazon SQS / SNS',      badge:null },
+            { label:'Documentación Técnica',    val:'Confluence v3.2',       badge:null },
+            { label:'Cobertura de pruebas',     val:'87%',                   badge:'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'      },
+          ].map(a => `
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+              <span class="text-sm text-gray-500 dark:text-gray-400">${a.label}</span>
+              ${a.badge
+                ? `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${a.badge}">${a.val}</span>`
+                : `<span class="text-xs font-medium text-gray-700 dark:text-gray-300">${a.val}</span>`}
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterConfig() { icons(); }
+function setConfigBrand(id) { S.configBrand = id; renderPage(); }
+function togglePayment(id, val) { S.configPayments[id] = val; }
+
+// ─────────────────────────────────────────────
+// MODAL
+// ─────────────────────────────────────────────
+function modal(title, bodyHtml) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-bg').classList.add('open');
+  icons();
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+// ─────────────────────────────────────────────
+// DROPDOWNS
+// ─────────────────────────────────────────────
+function toggleDrop(e, id) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  const el = document.getElementById(id);
+  const wasOpen = el.classList.contains('open');
+  closeDrops();
+  if (!wasOpen) el.classList.add('open');
+}
+function closeDrops() { document.querySelectorAll('[data-drop]').forEach(el => el.classList.remove('open')); }
+
+// ─────────────────────────────────────────────
+// THEME
+// ─────────────────────────────────────────────
+function toggleTheme() {
+  S.dark = !S.dark;
+  document.documentElement.classList.toggle('dark', S.dark);
+  document.getElementById('icon-theme').setAttribute('data-lucide', S.dark ? 'sun' : 'moon');
+  icons();
+}
+
+// ─────────────────────────────────────────────
+// CLOCK
+// ─────────────────────────────────────────────
+function updateClock() {
+  const el = document.getElementById('hdr-clock');
+  if (el) el.textContent = new Date().toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  renderSidebar();
+  renderHeader();
+  renderPage();
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+  document.getElementById('btn-notif').addEventListener('click', e => { e.stopPropagation(); toggleDrop(e, 'drop-notif'); });
+  document.getElementById('btn-user').addEventListener('click',  e => { e.stopPropagation(); toggleDrop(e, 'drop-user');  });
+  document.getElementById('modal-bg').addEventListener('click',  e => { if (e.target === e.currentTarget) closeModal(); });
+  document.addEventListener('click', closeDrops);
+
+  // Init lucide icons in static shell
+  icons();
+});
+</script>
+</body>
+</html>
